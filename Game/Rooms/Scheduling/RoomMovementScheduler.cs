@@ -43,6 +43,7 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
     private readonly BanzaiService _banzai;
     private readonly IceTagService _iceTag;
     private readonly FreezeService _freeze;
+    private readonly WiredService _wired;
     private readonly FurnitureAutoStateService _autoStateService;
     private readonly IUserRepository _users;
     private readonly ILogger<RoomMovementScheduler> _logger;
@@ -55,8 +56,9 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
         GameSettingsCache gameSettings, FurniturePositionWriter positionWriter, TotemService totems, PetService pets,
         PublicRoomTransfers transfers, IdolService idol, FootballService football,
         FurnitureAutoStateService autoStateService, BanzaiService banzai, IUserRepository users, IceTagService iceTag, FreezeService freeze,
-        ILogger<RoomMovementScheduler> logger)
+        WiredService wired, ILogger<RoomMovementScheduler> logger)
     {
+        _wired = wired;
         _freeze = freeze;
         _iceTag = iceTag;
         _users = users;
@@ -147,6 +149,7 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
                     bool footballBusy = football.NeedsFurtherTicks;
                     bool banzaiBusy = TickBanzai(room, football.Finished, nowMs);
                     bool freezeBusy = TickFreeze(room, football.Finished, changed);
+                    TickWired(room, changed);
                     TeleporterTickResult teleporters = room.AdvanceTeleporters(changed);
                     List<OneWayDoorStatusChange> oneWayDoors = room.AdvanceOneWayDoors(changed, out bool oneWayDoorsBusy);
                     List<FurnitureStateChange> rolls = room.AdvanceRolls(out bool stillNeedsRollTicks);
@@ -330,7 +333,8 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
                     if (!stillNeedsMovementTicks && !teleporters.NeedsFurtherTicks && !stillNeedsRollTicks && !rollers.NeedsFurtherTicks
                         && !someoneHoldsAHandItem && !vending.NeedsFurtherTicks && !hockeyLightsLit && !footballBusy && !banzaiBusy
                         && !oneWayDoorsBusy && !kicksUnderWay && !room.BotsAwake && !room.PetsAwake && !room.IdolBusy && !headsTurned
-                        && !queue.NeedsFurtherTicks && !banzaiTeleportsBusy && !pyramidsBusy && !room.IceTagBusy && !freezeBusy && !room.FreezeBusy)
+                        && !queue.NeedsFurtherTicks && !banzaiTeleportsBusy && !pyramidsBusy && !room.IceTagBusy && !freezeBusy && !room.FreezeBusy
+                        && !room.WiredBusy)
                     {
                         _activeRooms.Remove(room);
                     }
@@ -349,7 +353,7 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
                         _broadcaster.FlushPending(room!);
 
                         if (room!.RollersHaveWork() || room.BotsAwake || room.PetsAwake || room.HeadsTurned || room.FootballBusy || room.WaterRecheckPending || room.AutoStatesPending || room.BanzaiBusy
-                            || room.BanzaiTeleportsBusy || room.IceTagBusy || room.FreezeBusy)
+                            || room.BanzaiTeleportsBusy || room.IceTagBusy || room.FreezeBusy || room.WiredBusy || room.RollsBusy)
                         {
                             MarkActive(room);
                         }
@@ -546,6 +550,22 @@ public sealed class RoomMovementScheduler : IHostedService, IDisposable
         {
             _logger.LogError(ex, "Freeze in room {RoomId} failed this tick.", room.Id);
             return false;
+        }
+    }
+
+    private void TickWired(Room room, List<RoomActor> changed)
+    {
+        try
+        {
+            WiredTickResult wired = room.AdvanceWired(changed);
+            if (!wired.IsEmpty)
+            {
+                _wired.HandleTick(room, wired);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Wired in room {RoomId} failed this tick.", room.Id);
         }
     }
 

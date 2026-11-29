@@ -1,6 +1,7 @@
 using DragonEmu.Game.Chat;
 using DragonEmu.Domain;
 using DragonEmu.Game.Chat.Commands;
+using DragonEmu.Game.Furniture;
 using DragonEmu.Game.History;
 using DragonEmu.Game.Moderation;
 using DragonEmu.Game.Rooms;
@@ -21,6 +22,7 @@ internal static class RoomChatHandler
         HistoryLog history,
         ModerationService moderation,
         MessageTexts texts,
+        WiredService wired,
         string message,
         bool shout,
         CancellationToken cancellationToken)
@@ -65,6 +67,16 @@ internal static class RoomChatHandler
         }
 
         string filtered = profanityFilterCache.Filter(sanitized);
+        void Record() => history.Record(new RoomChatRecord(
+            DateTime.UtcNow, account.Id, roomId, RoomTextSanitizer.Sanitize(sanitized, MaxRecordedLength),
+            shout ? RoomChatType.Shout : RoomChatType.Chat, WhisperedUserId: null, session.RemoteAddress));
+
+        if (await wired.HearAsync(account, room, actor!, sanitized, cancellationToken))
+        {
+            session.Send(new WhisperMessageEvent(actor!.VirtualId, filtered).Compose());
+            Record();
+            return;
+        }
 
         ServerPacket packet = shout
             ? new ShoutMessageEvent(actor!.VirtualId, filtered).Compose()
@@ -77,9 +89,7 @@ internal static class RoomChatHandler
         {
             broadcaster.Broadcast(room, new UserUpdateMessageEvent(turned).Compose());
         }
-        history.Record(new RoomChatRecord(
-            DateTime.UtcNow, account.Id, roomId, RoomTextSanitizer.Sanitize(sanitized, MaxRecordedLength),
-            shout ? RoomChatType.Shout : RoomChatType.Chat, WhisperedUserId: null, session.RemoteAddress));
+        Record();
 
         room.HearChat(actor, filtered, shout);
     }

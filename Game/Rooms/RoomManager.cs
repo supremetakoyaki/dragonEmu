@@ -28,6 +28,7 @@ public sealed class RoomManager : IRoomManager, IHostedService, IDisposable
     private readonly GameSettingsCache _gameSettings;
     private readonly PublicRoomCache _publicRooms;
     private readonly ITraxRepository _trax;
+    private readonly IWiredRepository _wired;
     private readonly ILogger<RoomManager> _logger;
     private readonly PeriodicTimer _sweepTimer = new(EvictionSweepInterval);
     private CancellationTokenSource? _stoppingCts;
@@ -46,9 +47,11 @@ public sealed class RoomManager : IRoomManager, IHostedService, IDisposable
         GameSettingsCache gameSettings,
         PublicRoomCache publicRooms,
         ITraxRepository trax,
+        IWiredRepository wired,
         ILogger<RoomManager> logger)
     {
         _trax = trax;
+        _wired = wired;
         _publicRooms = publicRooms;
         _pets = pets;
         _petDefinitions = petDefinitions;
@@ -178,6 +181,12 @@ public sealed class RoomManager : IRoomManager, IHostedService, IDisposable
         }
 
         room.LoadFloorItems(floorItems);
+
+        if (floorItems.Any(item => item.WiredKind is not null))
+        {
+            List<int> boxIds = floorItems.Where(item => item.WiredKind is not null).Select(item => item.Id).ToList();
+            room.LoadWired(await _wired.GetAsync(boxIds, cancellationToken), items.Where(item => boxIds.Contains(item.Id)).ToDictionary(item => item.Id, item => item.ExtraData));
+        }
 
         if (room.SoundFurni is { } machine && items.FirstOrDefault(item => item.Id == machine.Id)?.ExtraData == TraxService.On)
         {

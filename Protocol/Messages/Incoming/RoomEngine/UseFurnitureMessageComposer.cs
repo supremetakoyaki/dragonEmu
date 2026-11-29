@@ -26,6 +26,8 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
     private readonly RoomMovementScheduler _scheduler;
     private readonly QuestService _questService;
     private readonly FireworkService _fireworks;
+    private readonly WiredService _wired;
+    private readonly FurnitureRollService _rolls;
 
     private int _itemId;
     private int _param;
@@ -34,8 +36,10 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
         IRoomManager roomManager, RoomTeleportService teleports, FurnitureStateService furnitureState, RoomRightsService roomRights,
         VendingService vending, TotemService totems, GateService gates, HockeyLightService hockeyLights, PetService pets, TraxService trax,
         TraxEditorService traxEditor, JukeboxService jukebox, FootballService football, BanzaiService banzai, RoomMovementScheduler scheduler,
-        QuestService questService, FireworkService fireworks, FreezeService freeze)
+        QuestService questService, FireworkService fireworks, FreezeService freeze, WiredService wired, FurnitureRollService rolls)
     {
+        _rolls = rolls;
+        _wired = wired;
         _freeze = freeze;
         _fireworks = fireworks;
         _questService = questService;
@@ -82,6 +86,7 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
 
         await _questService.CompleteIfActiveAsync(session, account.Id, item.Classname, cancellationToken);
 
+        bool stateChanged = false;
         switch (item.InteractionLogic)
         {
             case FurnitureInteractionLogic.Teleport:
@@ -112,10 +117,18 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
 
                 break;
 
+            case FurnitureInteractionLogic.Toggle when item.LogicClass == FurnitureLogicClass.RandomState:
+                if (await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
+                {
+                    stateChanged = await _rolls.UseRandomStateAsync(room, item, cancellationToken);
+                }
+
+                break;
+
             case FurnitureInteractionLogic.Toggle when item.LogicClass == FurnitureLogicClass.Multistate:
                 if (await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
                 {
-                    await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
+                    stateChanged = await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
                 }
 
                 break;
@@ -129,7 +142,7 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
 
                 if (nextToLever)
                 {
-                    await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
+                    stateChanged = await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
                 }
 
                 break;
@@ -137,7 +150,7 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
             case FurnitureInteractionLogic.ToggleMultiheight:
                 if (await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
                 {
-                    await _furnitureState.ToggleMultiheightAsync(room, item, cancellationToken);
+                    stateChanged = await _furnitureState.ToggleMultiheightAsync(room, item, cancellationToken);
                 }
 
                 break;
@@ -145,7 +158,7 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
             case FurnitureInteractionLogic.Gate:
                 if (await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
                 {
-                    await _gates.ToggleAsync(room, item, cancellationToken);
+                    stateChanged = await _gates.ToggleAsync(room, item, cancellationToken);
                 }
 
                 break;
@@ -169,7 +182,7 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
             case FurnitureInteractionLogic.PetNest when item.LogicClass == FurnitureLogicClass.Multistate:
                 if (await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
                 {
-                    await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
+                    stateChanged = await _furnitureState.ToggleNextStateAsync(room, item, cancellationToken);
                 }
 
                 break;
@@ -240,6 +253,16 @@ public sealed class UseFurnitureMessageComposer : IMessageComposer
                 bool mayChange = await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken);
                 await _totems.UseAsync(session, account.Id, room, item, mayChange, cancellationToken);
                 break;
+
+            case FurnitureInteractionLogic.WiredTrigger or FurnitureInteractionLogic.WiredCondition or FurnitureInteractionLogic.WiredEffect
+                or FurnitureInteractionLogic.WiredAddon:
+                await _wired.UseBoxAsync(session, account, room, item, cancellationToken);
+                break;
+        }
+
+        if (stateChanged)
+        {
+            await _wired.StateChangedAsync(room, actor!, item, cancellationToken);
         }
     }
 }

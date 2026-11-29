@@ -84,9 +84,10 @@ public sealed partial class Room
         bool added = _actors.TryAdd(actor.SessionId, actor);
         if (added && actor.Type == ActorType.Player)
         {
-            Interlocked.Increment(ref _userCount);
+            bool first = Interlocked.Increment(ref _userCount) == 1;
             EmptySince = null;
             _autoRecheck = true;
+            NoteWiredEntry(actor, first);
             UserEntered?.Invoke(this, actor);
         }
 
@@ -691,6 +692,7 @@ public sealed partial class Room
         }
 
         StopPlaybackOf(itemId);
+        ForgetWired(itemId);
     }
 
     public IReadOnlyList<RoomFloorItem> FloorItemsAt(int x, int y)
@@ -1016,6 +1018,7 @@ public sealed partial class Room
 
                     if (actor.PendingStep is { } pending)
                     {
+                        (int fromX, int fromY) = (actor.X, actor.Y);
                         actor.X = pending.X;
                         actor.Y = pending.Y;
                         actor.Z = pending.Z;
@@ -1032,6 +1035,8 @@ public sealed partial class Room
                         UpdateIce(actor, Environment.TickCount64);
 
                         TryStartBanzaiTeleport(actor);
+
+                        NoteWiredStep(actor, fromX, fromY);
 
                         if (!TryWarp(actor))
                         {
@@ -1281,6 +1286,17 @@ public sealed partial class Room
         }
 
         return result;
+    }
+
+    public bool RollsBusy
+    {
+        get
+        {
+            lock (_rollLock)
+            {
+                return _rolls.Count > 0;
+            }
+        }
     }
 
     public bool IsRolling(int itemId)

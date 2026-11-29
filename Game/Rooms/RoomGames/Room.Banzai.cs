@@ -33,6 +33,8 @@ public sealed partial class Room
     private readonly object _banzaiLock = new();
     private readonly Dictionary<GameTeam, HashSet<long>> _banzaiTeams = BanzaiRules.Teams.ToDictionary(team => team, _ => new HashSet<long>());
     private readonly Dictionary<GameTeam, int> _banzaiScores = BanzaiRules.Teams.ToDictionary(team => team, _ => 0);
+
+    private readonly Dictionary<GameTeam, int> _banzaiWiredPoints = BanzaiRules.Teams.ToDictionary(team => team, _ => 0);
     private readonly List<BanzaiChange> _banzaiChanges = [];
     private readonly List<(int ItemId, int LockedState)> _banzaiBlink = [];
 
@@ -171,7 +173,27 @@ public sealed partial class Room
             foreach (GameTeam team in BanzaiRules.Teams)
             {
                 _banzaiScores[team] = 0;
+                _banzaiWiredPoints[team] = 0;
             }
+        }
+    }
+
+    public bool AddBanzaiPoints(GameTeam team, int points)
+    {
+        lock (_banzaiLock)
+        {
+            if (_banzaiPhase != BanzaiPhase.Running || !_banzaiWiredPoints.ContainsKey(team))
+            {
+                return false;
+            }
+
+            _banzaiWiredPoints[team] += points;
+            lock (_furnitureLock)
+            {
+                RecountScoresUnlocked();
+            }
+
+            return true;
         }
     }
 
@@ -527,6 +549,11 @@ public sealed partial class Room
             {
                 counts[BanzaiRules.TeamOfTile(item.TileState)]++;
             }
+        }
+
+        foreach (GameTeam team in BanzaiRules.Teams)
+        {
+            counts[team] += _banzaiWiredPoints[team];
         }
 
         foreach (GameTeam team in BanzaiRules.Teams)

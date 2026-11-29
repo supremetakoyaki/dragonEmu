@@ -42,6 +42,8 @@ public sealed partial class Room
     private readonly object _freezeLock = new();
     private readonly Dictionary<GameTeam, HashSet<long>> _freezeTeams = FreezeRules.Teams.ToDictionary(team => team, _ => new HashSet<long>());
     private readonly Dictionary<GameTeam, int> _freezeScores = FreezeRules.Teams.ToDictionary(team => team, _ => 0);
+
+    private readonly Dictionary<GameTeam, int> _freezeWiredPoints = FreezeRules.Teams.ToDictionary(team => team, _ => 0);
     private readonly Dictionary<long, FreezePlayer> _freezePlayers = [];
     private readonly List<Snowball> _snowballs = [];
     private readonly List<FreezeChange> _freezeChanges = [];
@@ -109,6 +111,29 @@ public sealed partial class Room
         lock (_freezeLock)
         {
             return _freezeScores.GetValueOrDefault(team);
+        }
+    }
+
+    public bool AddFreezePoints(GameTeam team, int points)
+    {
+        lock (_freezeLock)
+        {
+            if (_freezePhase != FreezePhase.Running || !_freezeWiredPoints.ContainsKey(team))
+            {
+                return false;
+            }
+
+            if (_freezeWithLives)
+            {
+                _freezeWiredPoints[team] += points;
+            }
+            else
+            {
+                _freezeScores[team] = Math.Max(0, _freezeScores[team]) + points;
+            }
+
+            RecountFreezeScoresUnlocked();
+            return true;
         }
     }
 
@@ -368,6 +393,7 @@ public sealed partial class Room
                 foreach (GameTeam team in FreezeRules.Teams)
                 {
                     _freezeScores[team] = -1;
+                    _freezeWiredPoints[team] = 0;
                 }
 
                 RecountFreezeScoresUnlocked(force: true);
@@ -967,6 +993,7 @@ public sealed partial class Room
         {
             int score = _freezeWithLives
                 ? _freezeTeams[team].Sum(sessionId => _freezePlayers.TryGetValue(sessionId, out FreezePlayer? player) ? player.Lives : 0) * FreezeRules.PointsPerLife
+                    + _freezeWiredPoints[team]
                 : Math.Max(0, _freezeScores[team]);
             _freezeScores[team] = score;
             lock (_furnitureLock)

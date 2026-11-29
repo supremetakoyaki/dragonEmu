@@ -91,24 +91,55 @@ public sealed class FurnitureRollService
             return;
         }
 
-        FurnitureRollKind kind = KindOf(item);
-        if (kind is not (FurnitureRollKind.ValRandomizer or FurnitureRollKind.Fortune)
-            || !await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
+        if (!await _roomRights.CanToggleFurnitureAsync(account, room.Data, cancellationToken))
         {
             return;
         }
 
-        if (room.IsRolling(itemId))
+        if (await RollRandomStateAsync(room, item, _userItemRepository, _roomBroadcaster, cancellationToken))
         {
-            if (FurnitureRolls.ResetsWhileShowingResult(kind) && room.TryStopRoll(itemId, FurnitureRolls.RandomizerResultShown))
+            _scheduler.MarkActive(room);
+        }
+    }
+
+    public async Task<bool> UseRandomStateAsync(Room room, RoomFloorItem item, CancellationToken cancellationToken = default)
+    {
+        bool rolled = await RollRandomStateAsync(room, item, _userItemRepository, _roomBroadcaster, cancellationToken);
+        if (rolled)
+        {
+            _scheduler.MarkActive(room);
+        }
+
+        return rolled;
+    }
+
+    public static async Task<bool> RollRandomStateAsync(Room room, RoomFloorItem item, IUserItemRepository userItems, RoomBroadcaster broadcaster,
+        CancellationToken cancellationToken)
+    {
+        FurnitureRollKind kind = KindOf(item);
+        if (kind is not (FurnitureRollKind.ValRandomizer or FurnitureRollKind.Fortune or FurnitureRollKind.ColorWheel))
+        {
+            return false;
+        }
+
+        if (room.IsRolling(item.Id))
+        {
+            if (FurnitureRolls.ResetsWhileShowingResult(kind) && room.TryStopRoll(item.Id, FurnitureRolls.RandomizerResultShown))
             {
-                _roomBroadcaster.Broadcast(room, new ObjectDataUpdateMessageEvent(itemId, FurnitureRolls.BasalExtraData(kind)!).Compose());
+                broadcaster.Broadcast(room, new ObjectDataUpdateMessageEvent(item.Id, FurnitureRolls.BasalExtraData(kind)!).Compose());
             }
 
-            return;
+            return false;
         }
 
-        await RollAsync(room, itemId, kind, cancellationToken);
+        (IReadOnlyList<RollStep> steps, string? resting) = FurnitureRolls.Plan(kind, Random.Shared);
+        if (!room.TryStartRoll(item.Id, steps))
+        {
+            return false;
+        }
+
+        await userItems.UpdateExtraDataAsync(item.Id, resting, cancellationToken);
+        return true;
     }
 
     public async Task OnPlacedAsync(Room room, int itemId, FurnitureRollKind kind, CancellationToken cancellationToken = default)
@@ -157,7 +188,7 @@ public sealed class FurnitureRollService
         return true;
     }
 
-    private static FurnitureRollKind KindOf(RoomFloorItem item) => FurnitureRolls.KindOf(item.LogicClass, item.VisualizationClass);
+    private static FurnitureRollKind KindOf(RoomFloorItem item) => FurnitureRolls.KindOf(item.LogicClass, item.VisualizationClass, item.Classname);
 
     private static bool IsNextTo(RoomActor actor, RoomFloorItem item)
     {

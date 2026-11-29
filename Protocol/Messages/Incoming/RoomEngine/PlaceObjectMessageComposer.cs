@@ -30,6 +30,7 @@ public sealed class PlaceObjectMessageComposer : IMessageComposer
     private readonly MessageTexts _texts;
     private readonly TraxEditorService _traxEditor;
     private readonly IceTagService _iceTag;
+    private readonly WiredService _wired;
 
     private string _body = string.Empty;
 
@@ -44,8 +45,9 @@ public sealed class PlaceObjectMessageComposer : IMessageComposer
         RoomMovementScheduler scheduler,
         TotemService totems,
         TradingService trading,
-        PetService pets, MessageTexts texts, TraxEditorService traxEditor, IceTagService iceTag)
+        PetService pets, MessageTexts texts, TraxEditorService traxEditor, IceTagService iceTag, WiredService wired)
     {
+        _wired = wired;
         _iceTag = iceTag;
         _traxEditor = traxEditor;
         _texts = texts;
@@ -238,6 +240,11 @@ public sealed class PlaceObjectMessageComposer : IMessageComposer
             _roomBroadcaster.Broadcast(room, new ObjectAddMessageEvent(placedItem).Compose());
 
             _pets.TrackItem(room, placing, placedItem.ExtraData);
+
+            if (placing.WiredKind is not null)
+            {
+                await _wired.PlacedAsync(room, itemId, placedItem.ExtraData, cancellationToken);
+            }
             await _traxEditor.InventoryChangedAsync(session, placedItem.FurniDefId, cancellationToken);
         }
 
@@ -396,7 +403,7 @@ public sealed class PlaceObjectMessageComposer : IMessageComposer
     }
 
     private static FurnitureRollKind RollKindOf(FurnitureDefinition? definition) =>
-        definition is null ? FurnitureRollKind.None : FurnitureRolls.KindOf(definition.LogicClass, definition.VisualizationClass);
+        definition is null ? FurnitureRollKind.None : FurnitureRolls.KindOf(definition.LogicClass, definition.VisualizationClass, definition.Classname);
 
     private async Task<PlaceObjectErrorReason?> ExceededLimitAsync(
         UserAccount account, Room room, bool isSticky, bool isRoller, CancellationToken cancellationToken)

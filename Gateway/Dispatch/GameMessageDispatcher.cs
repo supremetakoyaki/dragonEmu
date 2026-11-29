@@ -35,6 +35,7 @@ using DragonEmu.Protocol.Messages.Incoming.Trax;
 using DragonEmu.Protocol.Messages.Incoming.Users;
 using DragonEmu.Protocol.Messages.Incoming.Quest;
 using DragonEmu.Protocol.Messages.Incoming.Tracking;
+using DragonEmu.Protocol.Messages.Incoming.UserDefinedRoomEvents;
 using Microsoft.Extensions.DependencyInjection;
 using DragonEmu.Domain;
 using DragonEmu.Game.Settings;
@@ -271,6 +272,12 @@ public sealed class GameMessageDispatcher : IPacketDispatcher
         [IncomingOpcodes.RoomEngine.ViralTeaserFoundMessageComposer] = _ => new ViralTeaserFoundMessageComposer(),
         [IncomingOpcodes.Quest.ActivateQuestMessageComposer] = sp => ActivatorUtilities.CreateInstance<ActivateQuestMessageComposer>(sp),
         [IncomingOpcodes.Quest.OpenQuestListMessageComposer] = sp => ActivatorUtilities.CreateInstance<OpenQuestListMessageComposer>(sp),
+
+        [IncomingOpcodes.UserDefinedRoomEvents.OpenMessageComposer] = sp => ActivatorUtilities.CreateInstance<OpenMessageComposer>(sp),
+        [IncomingOpcodes.UserDefinedRoomEvents.UpdateTriggerMessageComposer] = sp => ActivatorUtilities.CreateInstance<UpdateTriggerMessageComposer>(sp),
+        [IncomingOpcodes.UserDefinedRoomEvents.UpdateActionMessageComposer] = sp => ActivatorUtilities.CreateInstance<UpdateActionMessageComposer>(sp),
+        [IncomingOpcodes.UserDefinedRoomEvents.UpdateConditionMessageComposer] = sp => ActivatorUtilities.CreateInstance<UpdateConditionMessageComposer>(sp),
+        [IncomingOpcodes.UserDefinedRoomEvents.ApplySnapshotMessageComposer] = sp => ActivatorUtilities.CreateInstance<ApplySnapshotMessageComposer>(sp),
     };
 
     private static readonly HashSet<int> BeforeLogin =

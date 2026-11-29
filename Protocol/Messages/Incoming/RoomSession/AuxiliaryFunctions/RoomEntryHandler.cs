@@ -267,6 +267,7 @@ internal static class RoomEntryHandler
                 { Lowered: true } live => floor with { Z = (decimal)live.Z },
                 { IsBanzaiPyramid: true } pyramid => floor with { ExtraData = pyramid.TileState.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 RoomFloorItem freeze when freeze.IsFreezeTile || freeze.IsFreezeBlock || freeze.IsFreezeExit => floor with { ExtraData = Room.FreezeShownState(freeze) },
+                { WiredKind: not null } box when room.WiredStateOf(box.Id) is { } lit => floor with { ExtraData = lit },
                 _ => floor,
             }).ToList();
             IReadOnlyList<UserItem> wallItems = await userItemRepository.GetWallItemsInRoomAsync(roomId, cancellationToken);

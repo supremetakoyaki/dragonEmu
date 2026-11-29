@@ -46,6 +46,10 @@ public static class FurnitureInteractionLogicExtensions
         FurnitureInteractionLogic.FreezeCounter => "freeze_counter",
         FurnitureInteractionLogic.FreezeExit => "freeze_exit",
         FurnitureInteractionLogic.FreezeScore => "freeze_score",
+        FurnitureInteractionLogic.WiredTrigger => "wired_trigger",
+        FurnitureInteractionLogic.WiredCondition => "wired_condition",
+        FurnitureInteractionLogic.WiredEffect => "wired_effect",
+        FurnitureInteractionLogic.WiredAddon => "wired_addon",
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown furniture interaction logic."),
     };
 
@@ -93,6 +97,10 @@ public static class FurnitureInteractionLogicExtensions
         "freeze_counter" => FurnitureInteractionLogic.FreezeCounter,
         "freeze_exit" => FurnitureInteractionLogic.FreezeExit,
         "freeze_score" => FurnitureInteractionLogic.FreezeScore,
+        "wired_trigger" => FurnitureInteractionLogic.WiredTrigger,
+        "wired_condition" => FurnitureInteractionLogic.WiredCondition,
+        "wired_effect" => FurnitureInteractionLogic.WiredEffect,
+        "wired_addon" => FurnitureInteractionLogic.WiredAddon,
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown furniture interaction_logic value from the database."),
     };
 }

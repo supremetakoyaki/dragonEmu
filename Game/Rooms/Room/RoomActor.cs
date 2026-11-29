@@ -129,7 +129,9 @@ public sealed class RoomActor
         ? Z - PetSeatDrop
         : Z;
 
-    public bool IsHeldByFurniture => ActiveTeleport is not null || ActiveOneWayDoor is not null || BanzaiTeleportHeld || FrozenInGame;
+    public bool IsHeldByFurniture => ActiveTeleport is not null || ActiveOneWayDoor is not null || BanzaiTeleportHeld || FrozenInGame || WiredTeleportHeld;
+
+    public bool WiredTeleportHeld { get; set; }
 
     public bool BanzaiTeleportHeld { get; set; }
 

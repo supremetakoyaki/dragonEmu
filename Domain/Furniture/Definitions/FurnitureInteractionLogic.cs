@@ -71,4 +71,12 @@ public enum FurnitureInteractionLogic
     FreezeExit,
 
     FreezeScore,
+
+    WiredTrigger,
+
+    WiredCondition,
+
+    WiredEffect,
+
+    WiredAddon,
 }

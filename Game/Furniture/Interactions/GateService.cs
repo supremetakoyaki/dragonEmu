@@ -19,8 +19,10 @@ public sealed class GateService
         _roomBroadcaster = roomBroadcaster;
     }
 
-    public Task ToggleAsync(Room room, RoomFloorItem gate, CancellationToken cancellationToken) =>
-        _roomLock.RunAsync(room, async () =>
+    public async Task<bool> ToggleAsync(Room room, RoomFloorItem gate, CancellationToken cancellationToken)
+    {
+        bool toggled = false;
+        await _roomLock.RunAsync(room, async () =>
         {
             if (room.TryToggleGate(gate.Id) is not { } open)
             {
@@ -30,5 +32,8 @@ public sealed class GateService
             string state = (open ? 1 : 0).ToString(CultureInfo.InvariantCulture);
             await _userItemRepository.UpdateExtraDataAsync(gate.Id, state, cancellationToken);
             _roomBroadcaster.Broadcast(room, new ObjectDataUpdateMessageEvent(gate.Id, state).Compose());
+            toggled = true;
         }, cancellationToken);
+        return toggled;
+    }
 }

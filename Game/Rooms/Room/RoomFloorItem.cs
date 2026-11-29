@@ -129,6 +129,10 @@ public sealed class RoomFloorItem
 
     public bool IsFreezeScore => InteractionLogic == FurnitureInteractionLogic.FreezeScore;
 
+    public WiredKind? WiredKind => WiredRules.KindOf(InteractionLogic);
+
+    public int WiredCode => InteractionIds is { Count: > 0 } ids ? ids[0] : -1;
+
     public int TileState { get; set; }
 
     public static int ParseState(string? extraData) =>

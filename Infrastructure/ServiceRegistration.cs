@@ -133,6 +133,7 @@ public static class ServiceRegistration
         services.AddSingleton<IceTagService>();
         services.AddSingleton<BanzaiService>();
         services.AddSingleton<FreezeService>();
+        services.AddSingleton<WiredService>();
         services.AddSingleton<FurnitureAutoStateService>();
         services.AddSingleton<TraxService>();
         services.AddSingleton<TraxEditorService>();

@@ -12,6 +12,8 @@ public enum FurnitureRollKind
     Wheel,
     ValRandomizer,
     Fortune,
+
+    ColorWheel,
 }
 
 public static class FurnitureRolls
@@ -23,10 +25,15 @@ public static class FurnitureRolls
     private const int FortuneSpinTicks = 4;
     private const int RandomizerResultTicks = 20;
     private const string FortuneSpinning = "8";
+    private const int ColorWheelColours = 10;
+    private const int ColorWheelFlickers = 3;
 
-    public static FurnitureRollKind KindOf(FurnitureLogicClass logicClass, FurnitureVisualizationClass visualizationClass) =>
+    public const string ColorWheelClassname = "wf_colorwheel";
+
+    public static FurnitureRollKind KindOf(FurnitureLogicClass logicClass, FurnitureVisualizationClass visualizationClass, string classname = "") =>
         logicClass switch
         {
+            FurnitureLogicClass.RandomState when classname == ColorWheelClassname => FurnitureRollKind.ColorWheel,
             FurnitureLogicClass.Dice when visualizationClass == FurnitureVisualizationClass.Bottle => FurnitureRollKind.Bottle,
             FurnitureLogicClass.Dice => FurnitureRollKind.Dice,
             FurnitureLogicClass.HabboWheel => FurnitureRollKind.Wheel,
@@ -37,7 +44,7 @@ public static class FurnitureRolls
 
     public static string? BasalExtraData(FurnitureRollKind kind) => kind switch
     {
-        FurnitureRollKind.Dice or FurnitureRollKind.Bottle => "0",
+        FurnitureRollKind.Dice or FurnitureRollKind.Bottle or FurnitureRollKind.ColorWheel => "0",
         FurnitureRollKind.Wheel or FurnitureRollKind.ValRandomizer or FurnitureRollKind.Fortune => "-1",
         _ => null,
     };
@@ -63,6 +70,16 @@ public static class FurnitureRolls
                 return Randomize("0", ValRandomizerSpinTicks, random.Next(1, 5));
             case FurnitureRollKind.Fortune:
                 return Randomize(FortuneSpinning, FortuneSpinTicks, random.Next(0, 8));
+            case FurnitureRollKind.ColorWheel:
+                var steps = new List<RollStep>();
+                for (int i = 0; i < ColorWheelFlickers; i++)
+                {
+                    steps.Add(new RollStep(i == 0 ? 0 : 1, random.Next(0, ColorWheelColours).ToString(CultureInfo.InvariantCulture)));
+                }
+
+                string colour = random.Next(0, ColorWheelColours).ToString(CultureInfo.InvariantCulture);
+                steps.Add(new RollStep(1, colour));
+                return (steps, colour);
             default:
                 return ([], null);
         }

@@ -9,13 +9,15 @@ public sealed class GetGuestRoomMessageComposer : IMessageComposer
 {
     private readonly IPrivateRoomRepository _privateRoomRepository;
     private readonly IRoomManager _roomManager;
+    private readonly StaffPickService _staffPicks;
 
     private int _roomId;
     private bool _enterRoom;
     private bool _roomForward;
 
-    public GetGuestRoomMessageComposer(IPrivateRoomRepository privateRoomRepository, IRoomManager roomManager)
+    public GetGuestRoomMessageComposer(IPrivateRoomRepository privateRoomRepository, IRoomManager roomManager, StaffPickService staffPicks)
     {
+        _staffPicks = staffPicks;
         _privateRoomRepository = privateRoomRepository;
         _roomManager = roomManager;
     }
@@ -43,6 +45,7 @@ public sealed class GetGuestRoomMessageComposer : IMessageComposer
         bool teleportingIn = _roomForward && session.PendingTeleport is { } arrival && arrival.IsFor(_roomId, DateTime.UtcNow);
 
         session.Send(new GetGuestRoomResultEvent(
-            _enterRoom, teleportingIn ? room with { AccessType = 0 } : room, _roomManager.GetLiveUserCount(_roomId), _roomForward).Compose());
+            _enterRoom, teleportingIn ? room with { AccessType = 0 } : room, _roomManager.GetLiveUserCount(_roomId), _roomForward,
+            _staffPicks.IsPicked(_roomId)).Compose());
     }
 }

@@ -39,7 +39,8 @@ public sealed record GameSettings(
     UsernameSettings Username,
     int MaxGuideBotsInHotelAtOnce,
     int IdleDisconnectTime,
-    int MaxSpectators)
+    int MaxSpectators,
+    int? NavigatorStaffPicksCategoryRef = null)
 {
     public static GameSettings Default { get; } = new(
         PrivateRoomsLimit: 100,

@@ -5,6 +5,7 @@ namespace DragonEmu.Protocol.Messages.Outgoing.Navigator;
 
 public sealed class OfficialRoomsEvent : IMessageEvent
 {
+    private const int EntryTypeGuestRoom = 2;
     private const int EntryTypeFixedPublicRoom = 3;
     private const int EntryTypeCategory = 4;
 
@@ -15,14 +16,17 @@ public sealed class OfficialRoomsEvent : IMessageEvent
     private readonly IReadOnlyList<NavigatorPublicRoomCategory> _categories;
     private readonly IRoomManager _roomManager;
     private readonly Language _language;
+    private readonly IReadOnlyDictionary<int, PrivateRoomSummary> _guestRooms;
 
     public OfficialRoomsEvent(
         IReadOnlyList<NavigatorPublicRoom> rooms,
         IReadOnlyList<NavigatorPublicRoomCategory> categories,
         IRoomManager roomManager,
-        Language language)
+        Language language,
+        IReadOnlyDictionary<int, PrivateRoomSummary>? guestRooms = null)
     {
-        _rooms = rooms;
+        _guestRooms = guestRooms ?? new Dictionary<int, PrivateRoomSummary>();
+        _rooms = rooms.Where(room => !room.IsGuestRoom || _guestRooms.ContainsKey(room.RoomId)).ToList();
         _categories = categories;
         _roomManager = roomManager;
         _language = language;
@@ -76,7 +80,23 @@ public sealed class OfficialRoomsEvent : IMessageEvent
                 continue;
             }
 
-            string caption = room!.Caption.For(_language);
+            if (room!.IsGuestRoom)
+            {
+                PrivateRoomSummary guestRoom = _guestRooms[room.RoomId];
+                int usersNow = _roomManager.GetLiveUserCount(room.RoomId);
+                packet.AppendString(guestRoom.Label);
+                packet.AppendString(guestRoom.Description);
+                packet.AppendInt32(room.ImageSize == NavigatorImageSize.Square ? 1 : 0);
+                packet.AppendString(guestRoom.Label);
+                packet.AppendString(room.ImageType == NavigatorImageType.External ? room.Image : string.Empty);
+                packet.AppendInt32(parentId);
+                packet.AppendInt32(usersNow);
+                packet.AppendInt32(EntryTypeGuestRoom);
+                GuestRoomDataWireFormat.Append(packet, guestRoom, usersNow);
+                continue;
+            }
+
+            string caption = room.Caption.For(_language);
             packet.AppendString(caption);
             packet.AppendString(room.Description.For(_language));
             packet.AppendInt32(room.ImageSize == NavigatorImageSize.Square ? 1 : 0);

@@ -15,12 +15,14 @@ public sealed class RoomDeletionService
     private readonly ClientSessionManager _sessionManager;
     private readonly RoomRightsService _roomRights;
     private readonly GameSettingsCache _gameSettings;
+    private readonly PublicRoomCache _publicRooms;
     private readonly ILogger<RoomDeletionService> _logger;
 
     public RoomDeletionService(
         IRoomManager roomManager, IPrivateRoomRepository privateRoomRepository, ClientSessionManager sessionManager,
-        RoomRightsService roomRights, GameSettingsCache gameSettings, ILogger<RoomDeletionService> logger)
+        RoomRightsService roomRights, GameSettingsCache gameSettings, PublicRoomCache publicRooms, ILogger<RoomDeletionService> logger)
     {
+        _publicRooms = publicRooms;
         _roomManager = roomManager;
         _privateRoomRepository = privateRoomRepository;
         _sessionManager = sessionManager;
@@ -53,6 +55,11 @@ public sealed class RoomDeletionService
                     session.EnqueueSend(toHotelView);
                 }
             }
+        }
+
+        if (_publicRooms.Rooms.Any(entry => entry.RoomId == roomId))
+        {
+            await _publicRooms.ReloadAsync(cancellationToken);
         }
 
         byte[] fetchInventory = new FurniListUpdateEvent().Compose().ToArray();

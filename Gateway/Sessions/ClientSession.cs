@@ -173,7 +173,7 @@ public sealed class ClientSession : IAsyncDisposable, IGameSession
 
     public bool IsModerator { get; set; }
 
-    public ChatFloodGuard RoomChatFlood { get; } = new();
+    public ChatFloodGuard RoomChatFlood { get; } = ChatFloodGuard.ForRoomChat();
 
     public ChatFloodGuard MessengerFlood { get; } = new();
 

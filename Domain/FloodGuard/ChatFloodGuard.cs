@@ -2,15 +2,38 @@ namespace DragonEmu.Domain;
 
 public sealed class ChatFloodGuard
 {
-    public const int MaxMessages = 8;
-    public static readonly TimeSpan Window = TimeSpan.FromSeconds(3);
-    public static readonly TimeSpan BlockFor = TimeSpan.FromSeconds(30);
+    public const int DefaultMaxMessages = 8;
+    public static readonly TimeSpan DefaultWindow = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan DefaultBlockFor = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan TellEvery = TimeSpan.FromSeconds(5);
 
-    private readonly Queue<long> _recent = new(MaxMessages);
+    public const int RoomChatMaxMessages = 3;
+
+    private readonly Queue<long> _recent;
     private readonly object _gate = new();
     private long _blockedUntil;
     private long? _toldAt;
+
+    public ChatFloodGuard()
+        : this(DefaultMaxMessages, DefaultWindow, DefaultBlockFor)
+    {
+    }
+
+    public ChatFloodGuard(int maxMessages, TimeSpan window, TimeSpan blockFor)
+    {
+        MaxMessages = maxMessages;
+        Window = window;
+        BlockFor = blockFor;
+        _recent = new Queue<long>(maxMessages);
+    }
+
+    public static ChatFloodGuard ForRoomChat() => new(RoomChatMaxMessages, DefaultWindow, DefaultBlockFor);
+
+    public int MaxMessages { get; }
+
+    public TimeSpan Window { get; }
+
+    public TimeSpan BlockFor { get; }
 
     public bool TryPass(long nowMs, out int secondsLeft, out bool tell)
     {

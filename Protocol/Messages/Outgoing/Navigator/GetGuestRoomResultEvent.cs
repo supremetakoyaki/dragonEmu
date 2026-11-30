@@ -8,9 +8,11 @@ public sealed class GetGuestRoomResultEvent : IMessageEvent
     private readonly PrivateRoomSummary _room;
     private readonly int _usersNow;
     private readonly bool _roomForward;
+    private readonly bool _staffPick;
 
-    public GetGuestRoomResultEvent(bool enterRoom, PrivateRoomSummary room, int usersNow, bool roomForward)
+    public GetGuestRoomResultEvent(bool enterRoom, PrivateRoomSummary room, int usersNow, bool roomForward, bool staffPick = false)
     {
+        _staffPick = staffPick;
         _enterRoom = enterRoom;
         _room = room;
         _usersNow = usersNow;
@@ -23,7 +25,7 @@ public sealed class GetGuestRoomResultEvent : IMessageEvent
         packet.AppendBoolean(_enterRoom);
         GuestRoomDataWireFormat.Append(packet, _room, _usersNow);
         packet.AppendBoolean(_roomForward);
-        packet.AppendBoolean(false);
+        packet.AppendBoolean(_staffPick);
         return packet;
     }
 }

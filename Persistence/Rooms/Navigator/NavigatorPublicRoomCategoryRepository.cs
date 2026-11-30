@@ -19,7 +19,7 @@ public sealed class NavigatorPublicRoomCategoryRepository : INavigatorPublicRoom
         const string sql =
             """
             SELECT id, order_num, caption, image
-            FROM definition_navigator_public_rooms_categories
+            FROM definition_navigator_official_rooms_categories
             ORDER BY order_num ASC, id ASC;
             """;
 

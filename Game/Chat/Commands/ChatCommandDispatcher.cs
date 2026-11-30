@@ -34,6 +34,7 @@ public sealed class ChatCommandDispatcher : IChatCommandDispatcher
         new(ChatCommandSection.Hotel, ["close_infobus"], "", Create<CloseInfobusChatCommand>),
         new(ChatCommandSection.Hotel, ["open_infobus"], "", Create<OpenInfobusChatCommand>),
         new(ChatCommandSection.Hotel, ["hotelalert", "ha"], "[message]", Create<HotelAlertChatCommand>),
+        new(ChatCommandSection.Hotel, ["motd"], "[message]", Create<MotdChatCommand>),
         new(ChatCommandSection.Moderation, ["alert"], "[user] [message]", Create<AlertChatCommand>),
         new(ChatCommandSection.Moderation, ["roomalert"], "[message]", Create<RoomAlertChatCommand>),
         new(ChatCommandSection.Moderation, ["ban"], "[user] <hours> <reason>", Create<BanChatCommand>),

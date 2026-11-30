@@ -24,6 +24,7 @@ public sealed class SSOTicketMessageComposer : IMessageComposer
     private readonly FuseService _fuses;
     private readonly IUserSettingsRepository _userSettingsRepository;
     private readonly AchievementService _achievementService;
+    private readonly DragonEmu.Game.Viral.ViralFurniService _viral;
     private readonly HappyHourService _happyHourService;
     private readonly PresenceService _presence;
     private readonly GameSettingsCache _gameSettings;
@@ -49,8 +50,9 @@ public sealed class SSOTicketMessageComposer : IMessageComposer
         AchievementService achievementService, HappyHourService happyHourService, PresenceService presence, GameSettingsCache gameSettings,
         IFavouriteRoomRepository favouriteRoomRepository, AvatarEffectService avatarEffectService, ClientSessionManager sessionManager,
         MessengerService messenger, IgnoreService ignores, ModerationService moderation, ModerationToolService moderationTool,
-        HotelClock clock, UserTagService tags, IRoomManager roomManager, RoomBroadcaster broadcaster, HotelStatus hotel, ILogger<SSOTicketMessageComposer> logger, MessageTexts texts)
+        HotelClock clock, UserTagService tags, IRoomManager roomManager, RoomBroadcaster broadcaster, HotelStatus hotel, ILogger<SSOTicketMessageComposer> logger, MessageTexts texts, DragonEmu.Game.Viral.ViralFurniService viral)
     {
+        _viral = viral;
         _texts = texts;
         _hotel = hotel;
         _roomManager = roomManager;
@@ -117,6 +119,7 @@ public sealed class SSOTicketMessageComposer : IMessageComposer
 
         session.Authenticate(account);
         await _achievementService.LoadScoreAsync(session, account.Id, cancellationToken);
+        await _viral.LoadAsync(account.Id, cancellationToken);
         await _ignores.LoadAsync(session, account.Id, cancellationToken);
         await _moderation.LoadMuteAsync(session, account.Id, cancellationToken);
         foreach (ClientSession older in _sessionManager.SetLoggedIn(session.Id))

@@ -21,7 +21,6 @@ internal static class RoomChatHandler
         ProfanityFilterCache profanityFilterCache,
         HistoryLog history,
         ModerationService moderation,
-        MessageTexts texts,
         WiredService wired,
         string message,
         bool shout,
@@ -32,7 +31,7 @@ internal static class RoomChatHandler
             return;
         }
 
-        if (!PassesFloodControl(session, roomManager, texts))
+        if (!PassesFloodControl(session))
         {
             return;
         }
@@ -94,17 +93,16 @@ internal static class RoomChatHandler
         room.HearChat(actor, filtered, shout);
     }
 
-    public static bool PassesFloodControl(IGameSession session, IRoomManager roomManager, MessageTexts texts)
+    public static bool PassesFloodControl(IGameSession session)
     {
         if (session.RoomChatFlood.TryPass(Environment.TickCount64, out int secondsLeft, out bool tell))
         {
             return true;
         }
 
-        if (tell && session.CurrentRoomId is { } roomId && roomManager.TryGetLoadedRoom(roomId, out Room? room)
-            && room!.TryGetActor(session.Id, out RoomActor? actor))
+        if (tell)
         {
-            session.Send(new WhisperMessageEvent(actor!.VirtualId, texts.Format(MessageKeys.ChatFlood, ("seconds", secondsLeft))).Compose());
+            session.Send(new FloodControlMessageEvent(secondsLeft).Compose());
         }
 
         return false;

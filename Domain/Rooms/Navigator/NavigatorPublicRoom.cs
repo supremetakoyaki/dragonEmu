@@ -25,7 +25,11 @@ public sealed record NavigatorPublicRoom(
     int CategoryRef,
     bool ClubOnly,
     int NavIndex,
-    bool Visible = true);
+    bool Visible = true,
+    int? OwnerId = null)
+{
+    public bool IsGuestRoom => OwnerId is not null;
+}
 
 public static class NavigatorPublicRoomCategoryRefs
 {

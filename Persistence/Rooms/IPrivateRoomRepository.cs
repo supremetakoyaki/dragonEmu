@@ -23,6 +23,8 @@ public interface IPrivateRoomRepository
 
     Task<PrivateRoomSummary?> GetByIdAsync(int roomId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<PrivateRoomSummary>> GetByIdsAsync(IReadOnlyCollection<int> roomIds, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<PrivateRoomSummary>> GetPublicAsync(CancellationToken cancellationToken = default);
 
     Task<int> CountOwnedByAsync(int userId, CancellationToken cancellationToken = default);

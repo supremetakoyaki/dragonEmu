@@ -36,6 +36,7 @@ public sealed class PresentOpenMessageComposer : IMessageComposer
     private readonly CameraService _camera;
     private readonly AvatarEffectService _avatarEffects;
     private readonly ClientSessionManager _sessions;
+    private readonly DragonEmu.Game.Viral.ViralFurniService _viral;
 
     private int _objectId;
 
@@ -56,8 +57,10 @@ public sealed class PresentOpenMessageComposer : IMessageComposer
         ICurrencyRepository currency,
         CameraService camera,
         AvatarEffectService avatarEffects,
-        ClientSessionManager sessions)
+        ClientSessionManager sessions,
+        DragonEmu.Game.Viral.ViralFurniService viral)
     {
+        _viral = viral;
         _avatarEffects = avatarEffects;
         _sessions = sessions;
         _traxEditor = traxEditor;
@@ -95,7 +98,17 @@ public sealed class PresentOpenMessageComposer : IMessageComposer
         }
 
         UserItem? item = await _userItemRepository.GetByIdAsync(_objectId, cancellationToken);
-        if (item is null || item.RoomRef != roomId || item.LogicClass is not (FurnitureLogicClass.Present or FurnitureLogicClass.EcotronBox))
+        if (item is null || item.RoomRef != roomId)
+        {
+            return;
+        }
+
+        if (await _viral.TryOpenAsync(session, account, room!, item, cancellationToken))
+        {
+            return;
+        }
+
+        if (item.LogicClass is not (FurnitureLogicClass.Present or FurnitureLogicClass.EcotronBox))
         {
             return;
         }

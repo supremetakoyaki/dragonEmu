@@ -17,14 +17,13 @@ public sealed class ShoutMessageComposer : IMessageComposer
     private readonly ProfanityFilterCache _profanityFilterCache;
     private readonly HistoryLog _history;
     private readonly ModerationService _moderation;
-    private readonly MessageTexts _texts;
     private readonly WiredService _wired;
 
     private string _message = string.Empty;
 
     public ShoutMessageComposer(
         IRoomManager roomManager, RoomBroadcaster broadcaster, IChatCommandDispatcher commandDispatcher, ProfanityFilterCache profanityFilterCache,
-        HistoryLog history, ModerationService moderation, MessageTexts texts, WiredService wired)
+        HistoryLog history, ModerationService moderation, WiredService wired)
     {
         _wired = wired;
         _roomManager = roomManager;
@@ -33,7 +32,6 @@ public sealed class ShoutMessageComposer : IMessageComposer
         _profanityFilterCache = profanityFilterCache;
         _history = history;
         _moderation = moderation;
-        _texts = texts;
     }
 
     public void Parse(ClientPacket packet)
@@ -42,5 +40,5 @@ public sealed class ShoutMessageComposer : IMessageComposer
     }
 
     public ValueTask HandleAsync(IGameSession session, CancellationToken cancellationToken) =>
-        RoomChatHandler.SendAsync(session, _roomManager, _broadcaster, _commandDispatcher, _profanityFilterCache, _history, _moderation, _texts, _wired, _message, shout: true, cancellationToken);
+        RoomChatHandler.SendAsync(session, _roomManager, _broadcaster, _commandDispatcher, _profanityFilterCache, _history, _moderation, _wired, _message, shout: true, cancellationToken);
 }

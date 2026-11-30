@@ -151,6 +151,13 @@ public sealed class PrivateRoomRepository : IPrivateRoomRepository
         return withTags[0];
     }
 
+    public async Task<IReadOnlyList<PrivateRoomSummary>> GetByIdsAsync(IReadOnlyCollection<int> roomIds, CancellationToken cancellationToken = default) =>
+        roomIds.Count == 0
+            ? []
+            : await GetListAsync(
+                $"{BaseSelect} WHERE FIND_IN_SET(pr.id, @ids) > 0;",
+                parameters => parameters.AddWithValue("@ids", string.Join(',', roomIds)), cancellationToken);
+
     public Task<IReadOnlyList<PrivateRoomSummary>> GetPublicAsync(CancellationToken cancellationToken = default) =>
         GetListAsync($"{BaseSelect} WHERE pr.owner_ref IS NULL;", _ => { }, cancellationToken);
 

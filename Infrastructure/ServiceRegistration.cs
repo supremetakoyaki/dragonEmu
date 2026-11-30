@@ -151,6 +151,7 @@ public static class ServiceRegistration
         services.AddSingleton<IRoomManager>(sp => sp.GetRequiredService<RoomManager>());
         services.AddSingleton<RoomRightsService>();
         services.AddSingleton<RoomDeletionService>();
+        services.AddSingleton<StaffPickService>();
         services.AddSingleton<RoomEventService>();
         services.AddSingleton<RoomKickService>();
         services.AddSingleton<RoomCreationLimit>();
@@ -164,6 +165,7 @@ public static class ServiceRegistration
         services.AddHostedSingleton<IdolService>();
         services.AddHostedSingleton<CameraService>();
         services.AddHostedSingleton<PollService>();
+        services.AddHostedSingleton<DragonEmu.Game.Viral.ViralFurniService>();
         services.AddSingleton<RoomVoteService>();
         services.AddHostedSingleton<GuideBotService>();
         services.AddSingleton<HotelStatus>();

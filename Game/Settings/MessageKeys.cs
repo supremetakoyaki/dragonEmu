@@ -91,6 +91,7 @@ public static class MessageKeys
     public const string ShutdownConfirmPrompt = "shutdown_confirm_prompt";
     public const string ShutdownBadTime = "shutdown_bad_time";
     public const string ShutdownAlready = "shutdown_already";
+
     public const string ChatFlood = "chat_flood";
 
     public const string MarketplaceSearchPlaceholder = "marketplace_search_placeholder";

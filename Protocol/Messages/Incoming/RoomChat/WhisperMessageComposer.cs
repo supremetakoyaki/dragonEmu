@@ -26,11 +26,10 @@ public sealed class WhisperMessageComposer : IMessageComposer
     private string _message = string.Empty;
 
     private readonly ModerationService _moderation;
-    private readonly MessageTexts _texts;
 
     public WhisperMessageComposer(
         IRoomManager roomManager, ClientSessionManager sessionManager, FuseService fuses, ProfanityFilterCache profanityFilterCache,
-        HistoryLog history, ModerationService moderation, MessageTexts texts)
+        HistoryLog history, ModerationService moderation)
     {
         _roomManager = roomManager;
         _sessionManager = sessionManager;
@@ -38,7 +37,6 @@ public sealed class WhisperMessageComposer : IMessageComposer
         _profanityFilterCache = profanityFilterCache;
         _history = history;
         _moderation = moderation;
-        _texts = texts;
     }
 
     public void Parse(ClientPacket packet)
@@ -63,7 +61,7 @@ public sealed class WhisperMessageComposer : IMessageComposer
             return;
         }
 
-        if (!RoomChatHandler.PassesFloodControl(session, _roomManager, _texts))
+        if (!RoomChatHandler.PassesFloodControl(session))
         {
             return;
         }

@@ -264,12 +264,12 @@ public sealed class GameMessageDispatcher : IPacketDispatcher
 
         [IncomingOpcodes.RoomAvatar.ChangeMottoMessageComposer] = sp => ActivatorUtilities.CreateInstance<ChangeMottoMessageComposer>(sp),
         [IncomingOpcodes.Users.GetAchievementShareIdComposer] = _ => new GetAchievementShareIdComposer(),
-        [IncomingOpcodes.Users.GetMOTDMessageComposer] = _ => new GetMOTDMessageComposer(),
+        [IncomingOpcodes.Users.GetMOTDMessageComposer] = sp => ActivatorUtilities.CreateInstance<GetMOTDMessageComposer>(sp),
         [IncomingOpcodes.Tracking.ConversionPointMessageComposer] = _ => new ConversionPointMessageComposer(),
-        [IncomingOpcodes.Navigator.ToggleStaffPickMessageComposer] = _ => new ToggleStaffPickMessageComposer(),
+        [IncomingOpcodes.Navigator.ToggleStaffPickMessageComposer] = sp => ActivatorUtilities.CreateInstance<ToggleStaffPickMessageComposer>(sp),
         [IncomingOpcodes.RoomFurniture.QuestVendingWallItemMessageComposer] = sp => ActivatorUtilities.CreateInstance<QuestVendingWallItemMessageComposer>(sp),
-        [IncomingOpcodes.RoomFurniture.ViralFurniStatusMessageComposer] = _ => new ViralFurniStatusMessageComposer(),
-        [IncomingOpcodes.RoomEngine.ViralTeaserFoundMessageComposer] = _ => new ViralTeaserFoundMessageComposer(),
+        [IncomingOpcodes.RoomFurniture.ViralFurniStatusMessageComposer] = sp => ActivatorUtilities.CreateInstance<ViralFurniStatusMessageComposer>(sp),
+        [IncomingOpcodes.RoomEngine.ViralTeaserFoundMessageComposer] = sp => ActivatorUtilities.CreateInstance<ViralTeaserFoundMessageComposer>(sp),
         [IncomingOpcodes.Quest.ActivateQuestMessageComposer] = sp => ActivatorUtilities.CreateInstance<ActivateQuestMessageComposer>(sp),
         [IncomingOpcodes.Quest.OpenQuestListMessageComposer] = sp => ActivatorUtilities.CreateInstance<OpenQuestListMessageComposer>(sp),
 
